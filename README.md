@@ -140,7 +140,7 @@ ghcr.io/sanchezpunchez/timer-docker:latest
 
 Tags wie `v1.2.0` erzeugen zusätzlich die Image-Tags `1.2.0` und `1.2`.
 
-Nach der ersten erfolgreichen Veröffentlichung muss das Container-Paket einmalig in GitHub unter **Packages → timer-docker → Package settings → Change visibility** auf **Public** gesetzt werden. Danach kann Unraid das Image ohne GitHub-Anmeldung laden und Updates erkennen.
+Das veröffentlichte Container-Paket ist öffentlich. Unraid kann das Image deshalb ohne GitHub-Anmeldung laden und neue Image-Digests als Update erkennen.
 
 ## Lokale Entwicklung
 
