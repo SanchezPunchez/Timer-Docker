@@ -1,0 +1,19 @@
+services:
+  timer:
+    image: ghcr.io/sanchezpunchez/timer-docker:latest
+    container_name: timer
+    environment:
+      TZ: Europe/Berlin
+      PUID: "99"
+      PGID: "100"
+      HOST: 0.0.0.0
+      PORT: "4174"
+    ports:
+      - "4174:4174"
+    volumes:
+      - /mnt/user/appdata/timer:/data
+    restart: unless-stopped
+    stop_grace_period: 15s
+    init: true
+    security_opt:
+      - no-new-privileges:true

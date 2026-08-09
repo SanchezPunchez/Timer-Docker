@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Arbeitszeit Timer Icon">
+  <rect width="512" height="512" rx="112" fill="#22577a"/>
+  <circle cx="256" cy="278" r="150" fill="#f7fff7"/>
+  <path d="M208 88h96v48h-96z" fill="#f7fff7"/>
+  <path d="M256 184v104l76 46" fill="none" stroke="#22577a" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M154 154 116 116" stroke="#80ed99" stroke-width="28" stroke-linecap="round"/>
+  <path d="M358 154 396 116" stroke="#80ed99" stroke-width="28" stroke-linecap="round"/>
+</svg>

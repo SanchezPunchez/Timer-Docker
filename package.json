@@ -1,0 +1,28 @@
+{
+  "name": "arbeitszeit-timer-docker",
+  "productName": "Arbeitszeit Timer",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:frontend": "vite",
+    "dev:backend": "node server/server.mjs",
+    "build": "tsc -b && vite build",
+    "preview": "node server/server.mjs",
+    "start": "node server/server.mjs",
+    "test:database": "node --test server/database.test.mjs"
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.2.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.7"
+  }
+}

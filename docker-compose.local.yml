@@ -1,0 +1,6 @@
+services:
+  timer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: timer:local

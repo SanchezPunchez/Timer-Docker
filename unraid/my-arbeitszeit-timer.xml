@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>Arbeitszeit-Timer</Name>
+  <Repository>ghcr.io/sanchezpunchez/timer-docker:latest</Repository>
+  <Registry>https://github.com/users/SanchezPunchez/packages/container/package/timer-docker</Registry>
+  <Network>bridge</Network>
+  <MyIP/>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/SanchezPunchez/Timer-Docker/issues</Support>
+  <Project>https://github.com/SanchezPunchez/Timer-Docker</Project>
+  <Overview>Lokale Arbeitszeiterfassung mit Tageszeit, Projekt-Timern und SQLite-Datenbank.</Overview>
+  <Category>Productivity:</Category>
+  <WebUI>http://[IP]:[PORT:4174]/</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/SanchezPunchez/Timer-Docker/main/unraid/my-arbeitszeit-timer.xml</TemplateURL>
+  <Icon/>
+  <ExtraParams>--restart=unless-stopped --init --security-opt=no-new-privileges:true</ExtraParams>
+  <PostArgs/>
+  <CPUset/>
+  <DateInstalled/>
+  <DonateText/>
+  <DonateLink/>
+  <Requires>Das öffentliche Image wird automatisch aus dem GitHub-Repository erstellt.</Requires>
+  <Config Name="WebUI" Target="4174" Default="4174" Mode="tcp" Description="HTTP-Port der Timer-Oberfläche" Type="Port" Display="always" Required="true" Mask="false">4174</Config>
+  <Config Name="Appdata" Target="/data" Default="/mnt/user/appdata/timer" Mode="rw" Description="Persistente SQLite-Daten und Backups" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/timer</Config>
+  <Config Name="Zeitzone" Target="TZ" Default="Europe/Berlin" Mode="" Description="Zeitzone des Containers" Type="Variable" Display="always" Required="true" Mask="false">Europe/Berlin</Config>
+  <Config Name="PUID" Target="PUID" Default="99" Mode="" Description="Unraid-Benutzer-ID" Type="Variable" Display="advanced" Required="true" Mask="false">99</Config>
+  <Config Name="PGID" Target="PGID" Default="100" Mode="" Description="Unraid-Gruppen-ID" Type="Variable" Display="advanced" Required="true" Mask="false">100</Config>
+</Container>
