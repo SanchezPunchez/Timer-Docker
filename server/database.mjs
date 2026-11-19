@@ -8,6 +8,7 @@ const emptyAppData = {
   entries: [],
   closedDays: [],
   dayTimers: [],
+  dayNotes: [],
   activeTimer: null,
 };
 
@@ -95,6 +96,22 @@ function normalizeAppData(data) {
         }))
     : [];
 
+  const dayNotes = Array.isArray(data.dayNotes)
+    ? data.dayNotes
+        .filter(
+          (note) =>
+            note &&
+            typeof note === "object" &&
+            typeof note.date === "string" &&
+            typeof note.content === "string"
+        )
+        .map((note) => ({
+          date: note.date,
+          content: note.content,
+          updatedAt: requiredString(note.updatedAt),
+        }))
+    : [];
+
   const activeTimer =
     data.activeTimer &&
     typeof data.activeTimer === "object" &&
@@ -114,7 +131,7 @@ function normalizeAppData(data) {
         }
       : null;
 
-  return { timers, entries, closedDays, dayTimers, activeTimer };
+  return { timers, entries, closedDays, dayTimers, dayNotes, activeTimer };
 }
 
 function withoutNullDescription(record) {
@@ -204,6 +221,13 @@ export async function openAppDatabase(options = {}) {
     CREATE INDEX IF NOT EXISTS idx_day_timer_segments_day_date
       ON day_timer_segments(day_date);
 
+    CREATE TABLE IF NOT EXISTS day_notes (
+      date TEXT PRIMARY KEY,
+      sort_order INTEGER NOT NULL,
+      content TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS active_timer (
       singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
       timer_id TEXT NOT NULL,
@@ -218,12 +242,13 @@ export async function openAppDatabase(options = {}) {
   `);
 
   database
-    .prepare("INSERT OR IGNORE INTO schema_meta (key, value) VALUES ('schema_version', '1')")
+    .prepare("INSERT OR REPLACE INTO schema_meta (key, value) VALUES ('schema_version', '2')")
     .run();
 
   const statements = {
     clearSegments: database.prepare("DELETE FROM day_timer_segments"),
     clearDayTimers: database.prepare("DELETE FROM day_timers"),
+    clearDayNotes: database.prepare("DELETE FROM day_notes"),
     clearActiveTimer: database.prepare("DELETE FROM active_timer"),
     clearEntries: database.prepare("DELETE FROM time_entries"),
     clearTimers: database.prepare("DELETE FROM timer_templates"),
@@ -262,6 +287,10 @@ export async function openAppDatabase(options = {}) {
       VALUES
         (@id, @dayDate, @sortOrder, @type, @startTime, @endTime, @durationSeconds)
     `),
+    insertDayNote: database.prepare(`
+      INSERT INTO day_notes (date, sort_order, content, updated_at)
+      VALUES (@date, @sortOrder, @content, @updatedAt)
+    `),
     insertActiveTimer: database.prepare(`
       INSERT INTO active_timer
         (singleton, timer_id, title, description, start_time,
@@ -277,6 +306,7 @@ export async function openAppDatabase(options = {}) {
 
     statements.clearSegments.run();
     statements.clearDayTimers.run();
+    statements.clearDayNotes.run();
     statements.clearActiveTimer.run();
     statements.clearEntries.run();
     statements.clearTimers.run();
@@ -307,6 +337,9 @@ export async function openAppDatabase(options = {}) {
         })
       );
     });
+    data.dayNotes.forEach((note, sortOrder) =>
+      statements.insertDayNote.run({ ...note, sortOrder })
+    );
 
     if (data.activeTimer) {
       statements.insertActiveTimer.run({
@@ -379,6 +412,14 @@ export async function openAppDatabase(options = {}) {
         isPaused: Boolean(timer.isPaused),
       }));
 
+    const dayNotes = database
+      .prepare(`
+        SELECT date, content, updated_at AS updatedAt
+        FROM day_notes
+        ORDER BY sort_order
+      `)
+      .all();
+
     const activeTimerRow = database
       .prepare(`
         SELECT timer_id AS timerId, title, description, start_time AS startTime,
@@ -393,7 +434,7 @@ export async function openAppDatabase(options = {}) {
       ? withoutNullDescription({ ...activeTimerRow, isPaused: Boolean(activeTimerRow.isPaused) })
       : null;
 
-    return { timers, entries, closedDays, dayTimers, activeTimer };
+    return { timers, entries, closedDays, dayTimers, dayNotes, activeTimer };
   }
 
   const hasApplicationData = () =>
@@ -404,6 +445,7 @@ export async function openAppDatabase(options = {}) {
           (SELECT COUNT(*) FROM time_entries) +
           (SELECT COUNT(*) FROM closed_days) +
           (SELECT COUNT(*) FROM day_timers) +
+          (SELECT COUNT(*) FROM day_notes) +
           (SELECT COUNT(*) FROM active_timer) AS count
       `)
       .get().count > 0;

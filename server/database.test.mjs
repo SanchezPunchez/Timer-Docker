@@ -55,6 +55,13 @@ const sampleData = {
       updatedAt: "2026-08-09T09:10:00.000Z",
     },
   ],
+  dayNotes: [
+    {
+      date: "2026-08-09",
+      content: "Kundentermin vorbereiten\nRückruf nicht vergessen",
+      updatedAt: "2026-08-09T09:15:00.000Z",
+    },
+  ],
   activeTimer: {
     timerId: "timer-1",
     title: "Projekt",

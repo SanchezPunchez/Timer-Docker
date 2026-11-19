@@ -75,11 +75,18 @@ export interface ClosedDay {
   closedAt: ISODateString;
 }
 
+export interface DayNote {
+  date: DateKey;
+  content: string;
+  updatedAt: ISODateString;
+}
+
 export interface AppData {
   timers: TimerTemplate[];
   entries: TimeEntry[];
   closedDays: ClosedDay[];
   dayTimers: DayTimer[];
+  dayNotes: DayNote[];
   activeTimer: ActiveTimer | null;
 }
 

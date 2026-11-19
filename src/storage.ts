@@ -8,6 +8,7 @@ export const emptyAppData: AppData = {
   entries: [],
   closedDays: [],
   dayTimers: [],
+  dayNotes: [],
   activeTimer: null,
 };
 
@@ -55,12 +56,31 @@ function normalizeDayTimers(dayTimers: unknown): DayTimer[] {
     }));
 }
 
+function normalizeDayNotes(dayNotes: unknown): AppData["dayNotes"] {
+  if (!Array.isArray(dayNotes)) {
+    return [];
+  }
+
+  return dayNotes
+    .filter(
+      (note): note is Partial<AppData["dayNotes"][number]> =>
+        typeof note === "object" && note !== null
+    )
+    .filter((note) => typeof note.date === "string" && typeof note.content === "string")
+    .map((note) => ({
+      date: note.date ?? "",
+      content: note.content ?? "",
+      updatedAt: typeof note.updatedAt === "string" ? note.updatedAt : new Date().toISOString(),
+    }));
+}
+
 export function normalizeAppData(data: Partial<AppData>): AppData {
   return {
     timers: Array.isArray(data.timers) ? data.timers : [],
     entries: Array.isArray(data.entries) ? data.entries : [],
     closedDays: Array.isArray(data.closedDays) ? data.closedDays : [],
     dayTimers: normalizeDayTimers(data.dayTimers),
+    dayNotes: normalizeDayNotes(data.dayNotes),
     activeTimer: normalizeActiveTimer(data.activeTimer),
   };
 }
@@ -90,6 +110,7 @@ function hasStoredData(data: AppData): boolean {
     data.entries.length > 0 ||
     data.closedDays.length > 0 ||
     data.dayTimers.length > 0 ||
+    data.dayNotes.length > 0 ||
     data.activeTimer !== null
   );
 }

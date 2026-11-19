@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DayControls } from "./components/DayControls";
+import { DayNotesPanel } from "./components/DayNotesPanel";
 import { DaySummary } from "./components/DaySummary";
 import { DayTimerPanel } from "./components/DayTimerPanel";
 import { TimerTemplates } from "./components/TimerTemplates";
@@ -64,6 +65,7 @@ function App() {
   const isSelectedToday = selectedDateKey === todayKey;
   const closedDay = data.closedDays.find((day) => day.date === selectedDateKey);
   const selectedDayTimer = data.dayTimers.find((timer) => timer.date === selectedDateKey) ?? null;
+  const selectedDayNote = data.dayNotes.find((note) => note.date === selectedDateKey) ?? null;
   const isDayClosed = Boolean(closedDay);
   const canRunTimers = isSelectedToday && !isDayClosed;
 
@@ -843,6 +845,33 @@ function App() {
     });
   }
 
+  function handleSaveDayNote(content: string) {
+    if (isDayClosed || selectedDateKey > todayKey) {
+      return;
+    }
+
+    setData((current) => {
+      const normalizedContent = content.trim();
+      const notesForOtherDays = current.dayNotes.filter((note) => note.date !== selectedDateKey);
+
+      if (!normalizedContent) {
+        return { ...current, dayNotes: notesForOtherDays };
+      }
+
+      return {
+        ...current,
+        dayNotes: [
+          ...notesForOtherDays,
+          {
+            date: selectedDateKey,
+            content: normalizedContent,
+            updatedAt: new Date().toISOString(),
+          },
+        ],
+      };
+    });
+  }
+
   function handleAddManualTime(draft: ManualTimeEntryDraft) {
     if (isDayClosed || selectedDateKey > todayKey) {
       return;
@@ -1073,6 +1102,12 @@ function App() {
               onUpdateSegment={handleUpdateDayTimerSegment}
               onAddSegment={handleAddDayTimerSegment}
               onDeleteSegment={handleDeleteDayTimerSegment}
+            />
+            <DayNotesPanel
+              dateKey={selectedDateKey}
+              content={selectedDayNote?.content ?? ""}
+              canEdit={!isDayClosed && selectedDateKey <= todayKey}
+              onSave={handleSaveDayNote}
             />
           </div>
 

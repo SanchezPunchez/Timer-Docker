@@ -16,6 +16,7 @@ Dieses Projekt ist eine eigenständige Docker-Variante von `Timer-HTML`. Die Rea
 - Docker Compose für Unraid
 - optionales Unraid-Docker-Template
 - automatischer Import einer bisherigen `app-data.json`
+- mehrzeilige, pro Tag gespeicherte Notizen
 - Online-Backup für SQLite
 - automatischer Test und Image-Build über GitHub Actions
 - Veröffentlichung als `ghcr.io/sanchezpunchez/timer-docker:latest`

@@ -425,6 +425,40 @@ h3 {
   margin-top: 20px;
 }
 
+.day-notes-heading {
+  margin-bottom: 9px;
+}
+
+.day-notes-field {
+  gap: 6px;
+}
+
+.day-notes-field textarea {
+  min-height: 150px;
+  line-height: 1.45;
+}
+
+.day-notes-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 9px;
+}
+
+.day-notes-actions .muted,
+.note-status {
+  font-size: 0.76rem;
+}
+
+.note-status {
+  color: var(--muted);
+}
+
+.note-status.unsaved {
+  color: #b7791f;
+}
+
 .history-heading {
   align-items: center;
   margin-bottom: 8px;
@@ -834,6 +868,11 @@ h3 {
 
   .shortcut-row,
   .entry-title-line {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .day-notes-actions {
     align-items: stretch;
     flex-direction: column;
   }
