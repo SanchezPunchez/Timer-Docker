@@ -638,8 +638,8 @@ h3 {
 
 .project-entry-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 12px;
+  gap: 8px;
+  min-width: 0;
   padding: 11px;
 }
 
@@ -648,59 +648,84 @@ h3 {
   border-color: color-mix(in srgb, var(--accent) 62%, var(--border));
 }
 
-.project-entry-copy {
+.project-entry-heading,
+.project-entry-title,
+.project-rename-form {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 8px;
+}
+
+.project-entry-heading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.project-entry-title h3 {
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+
+.project-entry-heading > button {
+  flex-shrink: 0;
+}
+
+.project-interval-list {
+  display: grid;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.project-interval {
+  min-width: 0;
+  padding: 7px 0;
+  border-top: 1px solid var(--border);
+}
+
+.project-interval-times {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 9px;
+  font-size: 0.81rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.project-interval-times .entry-duration {
+  margin-left: auto;
+}
+
+.project-interval-note {
+  margin-top: 3px;
+  font-size: 0.76rem;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.project-interval-edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.project-interval-edit > label {
+  flex: 1 1 140px;
   min-width: 0;
 }
 
-.entry-title-line {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.entry-title-line strong {
-  font-size: 0.9rem;
-}
-
-.entry-title-line span,
-.project-entry-copy p {
-  color: var(--muted);
-  font-size: 0.75rem;
-}
-
-.project-entry-copy p {
-  margin-top: 4px;
-  line-height: 1.4;
-}
-
-.project-entry-controls {
-  display: grid;
-  justify-items: end;
-  gap: 7px;
-}
-
-.entry-duration {
-  font-size: 0.92rem;
-}
-
-.project-entry-edit {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: minmax(130px, 0.8fr) minmax(190px, 1.4fr) auto auto;
-  align-items: end;
-  gap: 9px;
+.project-interval-edit > p {
+  flex-basis: 100%;
 }
 
 .entry-time-fields {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  flex: 1 1 240px;
   gap: 7px;
-}
-
-.project-entry-edit .edit-actions {
-  align-self: end;
-  padding-bottom: 2px;
 }
 
 .manual-entry-form {
@@ -786,13 +811,10 @@ h3 {
     padding-left: 0;
   }
 
-  .project-entry-edit,
   .manual-entry-form {
     grid-template-columns: 1fr 1fr;
   }
 
-  .project-entry-edit .edit-actions,
-  .project-entry-edit .form-error,
   .manual-entry-actions,
   .manual-entry-form .form-error {
     grid-column: 1 / -1;
@@ -838,20 +860,17 @@ h3 {
     font-size: 1.46rem;
   }
 
-  .timer-history-row,
-  .project-entry-row {
+  .timer-history-row {
     grid-template-columns: 1fr;
   }
 
-  .history-row-end,
-  .project-entry-controls {
+  .history-row-end {
     justify-content: space-between;
     justify-items: stretch;
   }
 
   .day-segment-form,
   .quick-timer-controls,
-  .project-entry-edit,
   .manual-entry-form {
     grid-template-columns: 1fr;
   }
@@ -859,15 +878,12 @@ h3 {
   .day-segment-form > strong,
   .day-segment-form-actions,
   .day-segment-form .form-error,
-  .project-entry-edit .edit-actions,
-  .project-entry-edit .form-error,
   .manual-entry-actions,
   .manual-entry-form .form-error {
     grid-column: 1;
   }
 
-  .shortcut-row,
-  .entry-title-line {
+  .shortcut-row {
     align-items: stretch;
     flex-direction: column;
   }
@@ -877,8 +893,7 @@ h3 {
     flex-direction: column;
   }
 
-  .shortcut-row .row-actions,
-  .project-entry-controls .row-actions {
+  .shortcut-row .row-actions {
     flex-wrap: wrap;
   }
 }

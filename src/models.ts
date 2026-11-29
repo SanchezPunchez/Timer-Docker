@@ -37,12 +37,7 @@ export interface ManualTimeEntryDraft {
   endTime: ISODateString;
 }
 
-export interface ProjectEntryDraft {
-  title: string;
-  description?: string;
-  startTime: ISODateString;
-  endTime: ISODateString;
-}
+export type ProjectEntryDraft = Pick<TimeEntry, "description" | "startTime" | "endTime" | "durationSeconds">;
 
 export type DayTimerSegmentType = "work" | "pause";
 

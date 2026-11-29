@@ -16,9 +16,9 @@ import type {
 } from "./models";
 import { emptyAppData, loadAppData, loadCachedAppData, saveAppData } from "./storage";
 import { createId } from "./utils/id";
+import { finishProjectTimer } from "./utils/projectTime";
 import {
   getActiveDurationForDate,
-  getActiveDurationSeconds,
   addDays,
   getDateKey,
   getDayTimerPauseSeconds,
@@ -26,7 +26,6 @@ import {
   getDurationSeconds,
   getEntriesForDate,
   sumEntries,
-  sumEntriesByTimer,
 } from "./utils/time";
 
 const THEME_STORAGE_KEY = "arbeitszeit-timer-theme";
@@ -75,7 +74,8 @@ function App() {
     loadAppData().then((loadedData) => {
       if (!isCancelled) {
         const currentDateKey = getDateKey();
-        setData(rollTimersForwardToDate(loadedData, currentDateKey));
+        const rolledData = rollTimersForwardToDate(loadedData, currentDateKey);
+        setData(rolledData.activeTimer?.isPaused ? finishProjectTimer(rolledData) : rolledData);
         lastKnownDateKey.current = currentDateKey;
         setHasLoadedBackendData(true);
       }
@@ -124,100 +124,13 @@ function App() {
     [data.entries, selectedDateKey]
   );
   const activeSecondsForSelectedDay = useMemo(
-    () => getActiveDurationForDate(data.activeTimer, selectedDateKey),
+    () => getActiveDurationForDate(data.activeTimer, selectedDateKey, new Date(now)),
     [data.activeTimer, selectedDateKey, now]
   );
-  const totalsByTimer = useMemo(() => {
-    const totals = sumEntriesByTimer(selectedEntries);
-
-    if (data.activeTimer && getDateKey(new Date(data.activeTimer.startTime)) === selectedDateKey) {
-      totals[data.activeTimer.timerId] =
-        (totals[data.activeTimer.timerId] ?? 0) + activeSecondsForSelectedDay;
-    }
-
-    return totals;
-  }, [activeSecondsForSelectedDay, data.activeTimer, selectedDateKey, selectedEntries]);
   const totalSecondsForSelectedDay = useMemo(
     () => sumEntries(selectedEntries) + activeSecondsForSelectedDay,
     [activeSecondsForSelectedDay, selectedEntries]
   );
-
-  function addOrAccumulateProjectEntry(
-    currentData: AppData,
-    activeTimer: NonNullable<AppData["activeTimer"]>,
-    endTime: Date,
-    durationSeconds: number
-  ): AppData {
-    const date = getDateKey(new Date(activeTimer.startTime));
-    const titleKey = activeTimer.title.trim().toLocaleLowerCase("de");
-    const existingIndex = currentData.entries.findIndex(
-      (entry) => entry.date === date && entry.title.trim().toLocaleLowerCase("de") === titleKey
-    );
-
-    if (existingIndex < 0) {
-      return {
-        ...currentData,
-        entries: [
-          ...currentData.entries,
-          {
-            id: createId("entry"),
-            timerId: activeTimer.timerId,
-            title: activeTimer.title.trim(),
-            description: activeTimer.description?.trim() || undefined,
-            startTime: activeTimer.startTime,
-            endTime: endTime.toISOString(),
-            durationSeconds,
-            date,
-          },
-        ],
-      };
-    }
-
-    const entries = [...currentData.entries];
-    const existing = entries[existingIndex];
-    entries[existingIndex] = {
-      ...existing,
-      title: activeTimer.title.trim(),
-      description: activeTimer.description?.trim() || existing.description,
-      startTime: existing.startTime < activeTimer.startTime ? existing.startTime : activeTimer.startTime,
-      endTime: existing.endTime > endTime.toISOString() ? existing.endTime : endTime.toISOString(),
-      durationSeconds: existing.durationSeconds + durationSeconds,
-    };
-
-    return { ...currentData, entries };
-  }
-
-  function persistEntryForActiveTimer(currentData: AppData, endTime = new Date()): AppData {
-    if (!currentData.activeTimer) {
-      return currentData;
-    }
-
-    const { activeTimer } = currentData;
-    const durationSeconds = getActiveDurationSeconds(activeTimer, endTime);
-
-    // Sehr kurze Fehlstarts werden ignoriert, damit keine 0-Sekunden-Einträge entstehen.
-    if (durationSeconds <= 0) {
-      return { ...currentData, activeTimer: null };
-    }
-
-    const updatedData = addOrAccumulateProjectEntry(currentData, activeTimer, endTime, durationSeconds);
-    return { ...updatedData, activeTimer: null };
-  }
-
-  function persistProjectTimerAtBoundary(currentData: AppData, boundary: Date): AppData {
-    if (!currentData.activeTimer) {
-      return currentData;
-    }
-
-    const { activeTimer } = currentData;
-    const durationSeconds = getActiveDurationSeconds(activeTimer, boundary);
-
-    if (durationSeconds <= 0) {
-      return currentData;
-    }
-
-    return addOrAccumulateProjectEntry(currentData, activeTimer, boundary, durationSeconds);
-  }
 
   function updateDayTimer(currentData: AppData, nextTimer: DayTimer): AppData {
     const existingTimer = currentData.dayTimers.some((timer) => timer.date === nextTimer.date);
@@ -336,8 +249,7 @@ function App() {
     let nextData = currentData;
 
     if (nextData.activeTimer && getDateKey(new Date(nextData.activeTimer.startTime)) < nextDateKey) {
-      nextData = persistProjectTimerAtBoundary(nextData, boundary);
-      nextData = { ...nextData, activeTimer: null };
+      nextData = finishProjectTimer(nextData, boundary);
     }
 
     const previousDayTimer = nextData.dayTimers.find((timer) => timer.date === previousDateKey);
@@ -392,22 +304,6 @@ function App() {
     }
 
     return nextData;
-  }
-
-  function pauseActiveProjectTimer(currentData: AppData, endTime = new Date()): AppData {
-    if (!currentData.activeTimer || currentData.activeTimer.isPaused) {
-      return currentData;
-    }
-
-    return {
-      ...currentData,
-      activeTimer: {
-        ...currentData.activeTimer,
-        elapsedBeforePauseSeconds: getActiveDurationSeconds(currentData.activeTimer, endTime),
-        lastStartedAt: null,
-        isPaused: true,
-      },
-    };
   }
 
   function ensureDayTimerIsRunning(currentData: AppData, startTime = new Date()): AppData {
@@ -557,7 +453,7 @@ function App() {
       const existingEntry = current.entries.find(
         (entry) => entry.date === todayKey && entry.title.trim().toLocaleLowerCase("de") === titleKey
       );
-      const stoppedData = ensureDayTimerIsRunning(persistEntryForActiveTimer(current), startTime);
+      const stoppedData = ensureDayTimerIsRunning(finishProjectTimer(current, startTime), startTime);
 
       return {
         ...stoppedData,
@@ -606,44 +502,12 @@ function App() {
     });
   }
 
-  function handlePauseTimer() {
-    if (!canRunTimers) {
-      return;
-    }
-
-    setData((current) => pauseActiveProjectTimer(current));
-  }
-
-  function handleResumeTimer() {
-    if (!canRunTimers) {
-      return;
-    }
-
-    setData((current) => {
-      if (!current.activeTimer || !current.activeTimer.isPaused) {
-        return current;
-      }
-
-      const startTime = new Date();
-      const resumedDayData = ensureDayTimerIsRunning(current, startTime);
-
-      return {
-        ...resumedDayData,
-        activeTimer: {
-          ...resumedDayData.activeTimer!,
-          lastStartedAt: startTime.toISOString(),
-          isPaused: false,
-        },
-      };
-    });
-  }
-
   function handleStopTimer() {
     if (!canRunTimers) {
       return;
     }
 
-    setData((current) => persistEntryForActiveTimer(current));
+    setData((current) => finishProjectTimer(current));
   }
 
   function handleStartDayTimer() {
@@ -681,7 +545,7 @@ function App() {
         updatedAt: nowIso,
       });
 
-      return pauseActiveProjectTimer(pausedDayData, now);
+      return finishProjectTimer(pausedDayData, now);
     });
   }
 
@@ -717,7 +581,10 @@ function App() {
       return;
     }
 
-    setData((current) => persistRunningDayTimer(current));
+    setData((current) => {
+      const endTime = new Date();
+      return persistRunningDayTimer(finishProjectTimer(current, endTime), endTime);
+    });
   }
 
   function handleSetDayWorkSeconds(seconds: number) {
@@ -897,6 +764,11 @@ function App() {
       const matchingEntry = current.entries.find(
         (entry) => entry.title.trim().toLocaleLowerCase("de") === normalizedTitleKey
       );
+      const matchingActiveTimer =
+        current.activeTimer?.title.trim().toLocaleLowerCase("de") === normalizedTitleKey &&
+        getDateKey(new Date(current.activeTimer.startTime)) === selectedDateKey
+          ? current.activeTimer
+          : null;
 
       return {
         ...current,
@@ -905,7 +777,8 @@ function App() {
           {
             id: createId("entry"),
             timerId:
-              matchingDayEntry?.timerId ?? matchingTimer?.id ?? matchingEntry?.timerId ?? createId("manual-project"),
+              matchingDayEntry?.timerId ?? matchingActiveTimer?.timerId ?? matchingTimer?.id ??
+              matchingEntry?.timerId ?? createId("manual-project"),
             title: matchingTimer?.title.trim() || normalizedTitle,
             description: draft.description?.trim() || undefined,
             startTime: draft.startTime,
@@ -918,96 +791,24 @@ function App() {
     });
   }
 
-  function handleUpdateSummaryEntry(timerId: string, draft: ProjectEntryDraft) {
+  function handleUpdateProjectEntry(entryId: string, draft: ProjectEntryDraft) {
     if (isDayClosed || selectedDateKey > todayKey) {
       return;
     }
 
-    setData((current) => {
-      const matchingEntries = current.entries.filter(
-        (entry) => entry.date === selectedDateKey && entry.timerId === timerId
-      );
-      const normalizedDescription = draft.description?.trim() || undefined;
-
-      if (isSelectedToday && current.activeTimer?.timerId === timerId) {
-        return {
-          ...current,
-          activeTimer: { ...current.activeTimer, description: normalizedDescription },
-          entries: current.entries.map((entry) =>
-            entry.date === selectedDateKey && entry.timerId === timerId
-              ? { ...entry, description: normalizedDescription }
-              : entry
-          ),
-        };
-      }
-
-      if (matchingEntries.length === 0) {
-        return current;
-      }
-
-      const durationSeconds = getDurationSeconds(draft.startTime, new Date(draft.endTime));
-      if (durationSeconds <= 0) {
-        return current;
-      }
-
-      const title = draft.title.trim();
-      const titleKey = title.toLocaleLowerCase("de");
-      const duplicate = current.entries.find(
-        (entry) =>
-          entry.date === selectedDateKey &&
-          entry.timerId !== timerId &&
-          entry.title.trim().toLocaleLowerCase("de") === titleKey
-      );
-
-      if (duplicate) {
-        return {
-          ...current,
-          entries: current.entries
-            .filter((entry) => entry.date !== selectedDateKey || entry.timerId !== timerId)
-            .map((entry) =>
-              entry.id === duplicate.id
-                ? {
-                    ...entry,
-                    startTime: entry.startTime < draft.startTime ? entry.startTime : draft.startTime,
-                    endTime: entry.endTime > draft.endTime ? entry.endTime : draft.endTime,
-                    durationSeconds: entry.durationSeconds + durationSeconds,
-                    description: normalizedDescription || entry.description,
-                  }
-                : entry
-            ),
-        };
-      }
-
-      const primaryEntryId = matchingEntries[0].id;
-
-      return {
-        ...current,
-        entries: current.entries
-          .filter(
-            (entry) =>
-              entry.date !== selectedDateKey || entry.timerId !== timerId || entry.id === primaryEntryId
-          )
-          .map((entry) =>
-            entry.id === primaryEntryId
-              ? {
-                  ...entry,
-                  title,
-                  description: normalizedDescription,
-                  startTime: draft.startTime,
-                  endTime: draft.endTime,
-                  durationSeconds,
-                }
-              : entry
-          ),
-      };
-    });
+    setData((current) => ({
+      ...current,
+      entries: current.entries.map((entry) =>
+        entry.date === selectedDateKey && entry.id === entryId ? { ...entry, ...draft } : entry
+      ),
+    }));
   }
 
-  function handleDeleteSummaryEntry(timerId: string) {
+  function handleDeleteProjectEntry(entryId: string) {
     if (
       isDayClosed ||
-      (isSelectedToday && data.activeTimer?.timerId === timerId) ||
-      !window.confirm("Diesen Eintrag aus der Tageszusammenfassung wirklich löschen?")
+      selectedDateKey > todayKey ||
+      !window.confirm("Diesen Zeitabschnitt wirklich löschen?")
     ) {
       return;
     }
@@ -1015,9 +816,50 @@ function App() {
     setData((current) => ({
       ...current,
       entries: current.entries.filter(
-        (entry) => entry.date !== selectedDateKey || entry.timerId !== timerId
+        (entry) => entry.date !== selectedDateKey || entry.id !== entryId
       ),
     }));
+  }
+
+  function handleRenameProject(timerId: string, title: string) {
+    if (isDayClosed || selectedDateKey > todayKey || !title.trim()) {
+      return;
+    }
+
+    setData((current) => {
+      const activeTimer = current.activeTimer;
+      const activeOnDay = activeTimer && getDateKey(new Date(activeTimer.startTime)) === selectedDateKey;
+      const titleKey = title.trim().toLocaleLowerCase("de");
+      const matchingEntry = current.entries.find((entry) =>
+        entry.date === selectedDateKey && entry.timerId !== timerId &&
+        entry.title.trim().toLocaleLowerCase("de") === titleKey
+      );
+      const activeMatchesTitle = activeOnDay && activeTimer.title.trim().toLocaleLowerCase("de") === titleKey;
+      const nextTimerId = (activeMatchesTitle ? activeTimer.timerId : matchingEntry?.timerId) ?? timerId;
+
+      return {
+        ...current,
+        entries: current.entries.map((entry) =>
+          entry.date === selectedDateKey && entry.timerId === timerId
+            ? { ...entry, title, timerId: nextTimerId }
+            : entry
+        ),
+        activeTimer: activeOnDay && activeTimer.timerId === timerId
+          ? { ...activeTimer, title, timerId: nextTimerId }
+          : activeTimer,
+      };
+    });
+  }
+
+  function handleUpdateActiveProjectNote(startTime: string, description: string) {
+    if (!canRunTimers) {
+      return;
+    }
+
+    setData((current) => current.activeTimer?.startTime === startTime
+      ? { ...current, activeTimer: { ...current.activeTimer, description: description.trim() || undefined } }
+      : current
+    );
   }
 
   function handleCloseDay() {
@@ -1035,8 +877,9 @@ function App() {
     }
 
     setData((current) => {
+      const endTime = new Date();
       const stoppedData = isSelectedToday
-        ? persistRunningDayTimer(persistEntryForActiveTimer(current))
+        ? persistRunningDayTimer(finishProjectTimer(current, endTime), endTime)
         : current;
 
       return {
@@ -1127,10 +970,11 @@ function App() {
               onStartNewTimer={handleStartNewTimer}
             />
             <DaySummary
+              key={`${selectedDateKey}:${isDayClosed}`}
               dateKey={selectedDateKey}
               timers={data.timers}
               entries={selectedEntries}
-              totalsByTimer={totalsByTimer}
+              activeSeconds={activeSecondsForSelectedDay}
               totalSeconds={totalSecondsForSelectedDay}
               canAddTime={!isDayClosed && selectedDateKey <= todayKey}
               canEditTime={!isDayClosed && selectedDateKey <= todayKey}
@@ -1144,11 +988,11 @@ function App() {
                     : undefined
               }
               onAddTime={handleAddManualTime}
-              onUpdateEntry={handleUpdateSummaryEntry}
-              onDeleteEntry={handleDeleteSummaryEntry}
+              onUpdateEntry={handleUpdateProjectEntry}
+              onDeleteEntry={handleDeleteProjectEntry}
+              onRenameProject={handleRenameProject}
+              onUpdateActiveNote={handleUpdateActiveProjectNote}
               onStartTimer={handleStartEntryTimer}
-              onPauseTimer={handlePauseTimer}
-              onResumeTimer={handleResumeTimer}
               onStopTimer={handleStopTimer}
             />
           </div>

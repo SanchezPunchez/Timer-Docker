@@ -72,9 +72,9 @@ export function formatTimeInput(isoDate: string): string {
 }
 
 export function setTimeOnDate(dateKey: DateKey, timeValue: string): string {
-  const [hours = "0", minutes = "0"] = timeValue.split(":");
+  const [hours = "0", minutes = "0", seconds = "0"] = timeValue.split(":");
   const date = new Date(`${dateKey}T00:00:00`);
-  date.setHours(Number(hours), Number(minutes), 0, 0);
+  date.setHours(Number(hours), Number(minutes), Number(seconds), 0);
 
   return date.toISOString();
 }
@@ -101,21 +101,14 @@ export function getEntriesForDate(entries: TimeEntry[], dateKey: DateKey): TimeE
     .sort((a, b) => new Date(b.startTime).getTime() - new Date(a.startTime).getTime());
 }
 
-export function getActiveDurationForDate(activeTimer: ActiveTimer | null, dateKey: DateKey): number {
+export function getActiveDurationForDate(activeTimer: ActiveTimer | null, dateKey: DateKey, endTime = new Date()): number {
   if (!activeTimer || getDateKey(new Date(activeTimer.startTime)) !== dateKey) {
     return 0;
   }
 
-  return getActiveDurationSeconds(activeTimer);
+  return getActiveDurationSeconds(activeTimer, endTime);
 }
 
 export function sumEntries(entries: TimeEntry[]): number {
   return entries.reduce((sum, entry) => sum + entry.durationSeconds, 0);
-}
-
-export function sumEntriesByTimer(entries: TimeEntry[]): Record<string, number> {
-  return entries.reduce<Record<string, number>>((sums, entry) => {
-    sums[entry.timerId] = (sums[entry.timerId] ?? 0) + entry.durationSeconds;
-    return sums;
-  }, {});
 }

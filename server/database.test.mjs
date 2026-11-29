@@ -30,6 +30,16 @@ const sampleData = {
       durationSeconds: 3600,
       date: "2026-08-09",
     },
+    {
+      id: "entry-2",
+      timerId: "timer-1",
+      title: "Projekt",
+      description: "Zweiter Arbeitsabschnitt",
+      startTime: "2026-08-09T09:05:00.000Z",
+      endTime: "2026-08-09T09:07:00.000Z",
+      durationSeconds: 120,
+      date: "2026-08-09",
+    },
   ],
   closedDays: [{ date: "2026-08-08", closedAt: "2026-08-08T17:00:00.000Z" }],
   dayTimers: [
