@@ -667,8 +667,15 @@ h3 {
   overflow-wrap: anywhere;
 }
 
-.project-entry-heading > button {
-  flex-shrink: 0;
+.project-entry-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.project-entry-total {
+  font-size: 0.95rem;
 }
 
 .project-interval-list {

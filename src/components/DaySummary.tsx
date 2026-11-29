@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import type { ActiveTimer, ManualTimeEntryDraft, ProjectEntryDraft, TimeEntry, TimerTemplate } from "../models";
 import { editProjectInterval, formatProjectTime } from "../utils/projectTime";
-import { formatDuration, getDateKey, getDurationSeconds } from "../utils/time";
+import { formatDuration, getDateKey, getDurationSeconds, sumEntries } from "../utils/time";
 import { CloseIcon, PencilIcon, PlayIcon, SaveIcon, StopIcon, TrashIcon } from "./icons";
 import { ManualTimeEntryForm } from "./ManualTimeEntryForm";
 
@@ -188,7 +188,8 @@ export function DaySummary({
       const running = activeTimer?.timerId === timerId ? activeTimer : null;
       const title = running?.title || intervals[0]?.title || timers.find((timer) => timer.id === timerId)?.title || "Timer";
       const description = intervals[0]?.description ?? "";
-      return { timerId, running, title, description, intervals: intervals.reverse() };
+      const completedSeconds = sumEntries(intervals);
+      return { timerId, running, title, description, completedSeconds, intervals: intervals.reverse() };
     });
   }, [activeTimer, entries, timers]);
 
@@ -207,7 +208,7 @@ export function DaySummary({
 
       {timerRows.length > 0 ? (
         <div className="project-entry-list">
-          {timerRows.map(({ timerId, running, title, description, intervals }) => (
+          {timerRows.map(({ timerId, running, title, description, completedSeconds, intervals }) => (
             <article className={`project-entry-row${running ? " active" : ""}`} key={timerId}>
               <div className="project-entry-heading">
                 {canEditTime && rename?.timerId === timerId ? (
@@ -234,18 +235,23 @@ export function DaySummary({
                     ) : null}
                   </div>
                 )}
-                {running ? (
-                  <button className="button secondary compact-button" type="button" disabled={!canStartTimers} onClick={onStopTimer}>
-                    <StopIcon className="button-icon" />
-                    Stoppen
-                  </button>
-                ) : (
-                  <button className="button primary compact-button" type="button" disabled={!canStartTimers}
-                    onClick={() => onStartTimer(timerId, title, description)}>
-                    <PlayIcon className="button-icon" />
-                    Starten
-                  </button>
-                )}
+                <div className="project-entry-actions">
+                  <strong className="entry-duration project-entry-total">
+                    {formatDuration(completedSeconds + (running ? activeSeconds : 0))}
+                  </strong>
+                  {running ? (
+                    <button className="button secondary compact-button" type="button" disabled={!canStartTimers} onClick={onStopTimer}>
+                      <StopIcon className="button-icon" />
+                      Stoppen
+                    </button>
+                  ) : (
+                    <button className="button primary compact-button" type="button" disabled={!canStartTimers}
+                      onClick={() => onStartTimer(timerId, title, description)}>
+                      <PlayIcon className="button-icon" />
+                      Starten
+                    </button>
+                  )}
+                </div>
               </div>
               <ol className="project-interval-list" aria-label={`Zeiten für ${title}`}>
                 {intervals.map((entry) => (
