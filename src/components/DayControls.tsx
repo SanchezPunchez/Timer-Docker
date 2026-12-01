@@ -7,12 +7,14 @@ interface DayControlsProps {
   isSelectedToday: boolean;
   isDayClosed: boolean;
   canGoNext: boolean;
+  isCalendarOpen: boolean;
   theme: "light" | "dark";
   currentTime: string;
   closedAt?: string;
   onPreviousDay: () => void;
   onNextDay: () => void;
   onToday: () => void;
+  onOpenCalendar: () => void;
   onCloseDay: () => void;
   onReopenDay: () => void;
   onToggleTheme: () => void;
@@ -23,12 +25,14 @@ export function DayControls({
   isSelectedToday,
   isDayClosed,
   canGoNext,
+  isCalendarOpen,
   theme,
   currentTime,
   closedAt,
   onPreviousDay,
   onNextDay,
   onToday,
+  onOpenCalendar,
   onCloseDay,
   onReopenDay,
   onToggleTheme,
@@ -68,7 +72,7 @@ export function DayControls({
         </div>
 
         {!isSelectedToday ? (
-          <button className="button secondary compact-button" type="button" onClick={onToday}>
+          <button className="button secondary compact-button today-button" type="button" onClick={onToday}>
             Heute
           </button>
         ) : null}
@@ -81,6 +85,16 @@ export function DayControls({
           onClick={onNextDay}
         >
           <ChevronRightIcon className="icon" />
+        </button>
+
+        <button
+          className="button secondary compact-button calendar-button"
+          type="button"
+          aria-haspopup="dialog"
+          aria-controls={isCalendarOpen ? "month-calendar" : undefined}
+          onClick={onOpenCalendar}
+        >
+          Monatsübersicht
         </button>
 
         <div className="day-state-actions">

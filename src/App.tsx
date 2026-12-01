@@ -3,6 +3,7 @@ import { DayControls } from "./components/DayControls";
 import { DayNotesPanel } from "./components/DayNotesPanel";
 import { DaySummary } from "./components/DaySummary";
 import { DayTimerPanel } from "./components/DayTimerPanel";
+import { MonthCalendar } from "./components/MonthCalendar";
 import { TimerTemplates } from "./components/TimerTemplates";
 import type {
   AppData,
@@ -55,6 +56,7 @@ function App() {
   });
   const [editingTimer, setEditingTimer] = useState<TimerTemplate | null>(null);
   const [selectedDateKey, setSelectedDateKey] = useState(() => getDateKey());
+  const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [hasLoadedBackendData, setHasLoadedBackendData] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [theme, setTheme] = useState<Theme>(() => getInitialTheme());
@@ -915,6 +917,7 @@ function App() {
           isSelectedToday={isSelectedToday}
           isDayClosed={isDayClosed}
           canGoNext={selectedDateKey < todayKey}
+          isCalendarOpen={isCalendarOpen}
           theme={theme}
           currentTime={new Date(now).toLocaleTimeString("de-DE", {
             hour: "2-digit",
@@ -925,10 +928,22 @@ function App() {
           onPreviousDay={() => setSelectedDateKey((current) => addDays(current, -1))}
           onNextDay={() => setSelectedDateKey((current) => addDays(current, 1))}
           onToday={() => setSelectedDateKey(todayKey)}
+          onOpenCalendar={() => setIsCalendarOpen(true)}
           onCloseDay={handleCloseDay}
           onReopenDay={handleReopenDay}
           onToggleTheme={handleToggleTheme}
         />
+
+        {isCalendarOpen ? (
+          <MonthCalendar
+            data={data}
+            selectedDateKey={selectedDateKey}
+            todayKey={todayKey}
+            now={now}
+            onSelectDate={setSelectedDateKey}
+            onClose={() => setIsCalendarOpen(false)}
+          />
+        ) : null}
 
         <div className="timer-workspace">
           <div className="general-timer-column">
